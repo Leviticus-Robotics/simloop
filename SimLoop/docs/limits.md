@@ -46,8 +46,8 @@ Those **synthetic frames are flat colours under one light, not camera images**. 
 
 - **Colour thresholds must never be tuned on synthetic frames.** A threshold that passes on one shows the
   code path runs, nothing about real lighting. Tune on real photos from your camera.
-- No shadows, highlights, textures, motion blur, rolling shutter, exposure or white balance. Synthetic tag
-  interiors do not decode as a real tag family.
+- No shadows, highlights, textures, motion blur, rolling shutter, exposure or white balance. Rendered
+  tags use 36h11 for IDs 0 through 586 and a synthetic pattern for larger IDs.
 - No roll. Only what you give as a box, a piece or a tag blocks the view; boxes are axis-aligned.
 - No frame timing in `SimCamera` or the renderer: latency is your sim glue's job.
 - Limelight: AprilTag pipelines only. Its network-only calls throw.

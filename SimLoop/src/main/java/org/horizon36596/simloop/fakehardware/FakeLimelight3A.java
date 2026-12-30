@@ -120,7 +120,7 @@ import java.util.List;
  * tilted.
  *
  * <p><b>Not modelled:</b> any pipeline other than AprilTag (every pipeline index 0-9 behaves as an AprilTag
- * pipeline), crosshair calibration, motion blur, tag-on-tag occlusion, a tag turned within its own plane,
+ * pipeline), crosshair calibration, motion blur, tag-on-tag occlusion, arbitrary in-plane tag rotations,
  * the {@code botpose_wpiblue/wpired} and python outputs, and the device-side capture schedule's phase. Methods that would configure the
  * device over the network ({@code uploadFieldmap}, {@code uploadPipeline}, {@code uploadPython},
  * {@code updatePythonInputs}, snapshots and calibration) throw {@link UnsupportedOperationException}: the

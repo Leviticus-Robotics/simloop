@@ -9,7 +9,8 @@ import java.util.List;
 /**
  * A camera on the robot that "sees" AprilTags: given a team-supplied {@link AprilTagLayout} and the robot's
  * pose, it works out which tags a detector would find and where, as {@link TagSighting}s. No image is
- * rendered here ({@link SimFrameRenderer} draws tags as synthetic pixels, not decodable). It is the tag counterpart of {@link SimCamera}, and uses the same {@link CameraLens} and
+ * rendered here ({@link SimFrameRenderer} draws the 36h11 tags). It is the tag counterpart of
+ * {@link SimCamera}, and uses the same {@link CameraLens} and
  * {@link CameraMount}, so one camera description serves both.
  *
  * <p><b>Visibility rules, in the order they are checked</b> (the first one that fails is what

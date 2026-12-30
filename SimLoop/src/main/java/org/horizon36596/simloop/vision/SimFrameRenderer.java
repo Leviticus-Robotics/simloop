@@ -22,9 +22,8 @@ import java.util.stream.IntStream;
  *
  * <p><b>What it does not draw</b>, stated so nothing depends on it: shadows, specular highlights,
  * reflections, textures, motion blur, rolling shutter, exposure time, white balance, lens blur, vignetting,
- * compression artefacts, anything not given as a box, piece or tag. Tag interiors are a deterministic
- * pattern made from the id, <b>not</b> a real tag family's code, so a real AprilTag decoder will not decode
- * them; use {@link SimTagCamera} or {@code FakeLimelight3A} to test tag pose code.
+ * compression artefacts, anything not given as a box, piece or tag. Tag ids 0 through 586 use the
+ * AprilTag 36h11 family. Larger ids retain the deterministic synthetic pattern for geometry tests.
  *
  * <p><b>Synthetic frames are never real frames.</b> Use them to check that a pipeline's code paths run,
  * that its geometry puts a blob back where the piece is, that edge-clipped and touching pieces are handled,
@@ -681,6 +680,7 @@ public final class SimFrameRenderer {
         final double[] normal;
         final double cell;
         final double halfOuter;
+        final long pattern;
 
         TagShape(AprilTagLayout.Tag tag) {
             this.tag = tag;
@@ -692,6 +692,7 @@ public final class SimFrameRenderer {
             // The reported size is the black square: 8 of the 10 cells across, the outer ring being white.
             this.cell = tag.getSizeInches() / 8.0;
             this.halfOuter = 5.0 * cell;
+            this.pattern = Tag36h11.pattern(tag.getId());
         }
 
         @Override
@@ -740,8 +741,12 @@ public final class SimFrameRenderer {
             if (i == 1 || i == 8 || j == 1 || j == 8) {
                 return style.getTagBlackRgb();
             }
-            int bit = mix(tag.getId() * 36 + (j - 2) * 6 + (i - 2)) & 1;
-            return bit == 1 ? style.getTagBlackRgb() : style.getTagWhiteRgb();
+            int index = (j - 2) * 6 + (i - 2);
+            if (pattern < 0) {
+                int bit = mix(tag.getId() * 36 + index) & 1;
+                return bit == 1 ? style.getTagBlackRgb() : style.getTagWhiteRgb();
+            }
+            return (pattern & (1L << (35 - index))) != 0 ? style.getTagWhiteRgb() : style.getTagBlackRgb();
         }
 
         @Override

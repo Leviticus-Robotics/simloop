@@ -101,7 +101,7 @@ public final class TagSighting {
 
     /**
      * The four corners of the tag square in the image, pixels, in the order top-left, top-right,
-     * bottom-right, bottom-left as the camera sees them. Each entry is {@code {x, y}}.
+     * bottom-right, bottom-left in the printed tag's frame. Each entry is {@code {x, y}}.
      *
      * @return a fresh copy of the corners
      */

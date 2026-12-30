@@ -47,8 +47,8 @@ plain camera share one description.
 | Code that calls the SDK's Limelight API | `FakeLimelight3A` | SDK result objects, with configured latency, noise and dropouts |
 | A colour or contour processor | `SimFrameRenderer` | RGB or RGBA bytes and per-pixel ground truth |
 
-Use the geometry APIs when pixels are not part of the code under test. Synthetic tag patterns are
-not decodable AprilTags; use tag sightings or the Limelight fake for tag-result handling.
+Use the geometry APIs when pixels are not part of the code under test. For pixel tests,
+`SimFrameRenderer` draws AprilTag 36h11 markers for IDs 0 through 586. Supply your own decoder.
 
 ## How it is used
 
@@ -127,13 +127,17 @@ viewing angle and any boxes that block the view:
 ```java
 AprilTagLayout layout = AprilTagLayout.builder()
         .addTag(1, 70.0, 30.0, 6.0, Math.PI, 4.0)   // id, x, y, z (in), facing (rad), size (in): YOUR numbers
-        .addTiltedTag(2, 40.0, -20.0, 18.0, Math.PI, Math.toRadians(30.0), 4.0)   // face tilted 30 deg up
+        .addTiltedTag(2, 40.0, -20.0, 18.0, Math.PI, Math.toRadians(30.0), 4.0, true)
         .build();
 SimTagCamera tags = new SimTagCamera(lens, front, 0.0, Double.POSITIVE_INFINITY, 90.0,
         Collections.<ObstacleBox>emptyList());
 List<TagSighting> visible = tags.observe(layout, robotX, robotY, robotHeading);
 List<TagSighting> notBehindTheArm = tags.observe(layout, robotX, robotY, robotHeading, blockers);
 ```
+
+The optional final `true` turns the print 180° in its plane. It reverses the printed right and down
+axes and the corner order, without moving the tag or changing its face normal. The original overload
+keeps the print upright.
 
 ### Synthetic frames for a pixel pipeline
 
@@ -222,9 +226,12 @@ undistorted geometry a calibrated detector recovers.
 ## Synthetic frames are not real frames
 
 `SimFrameRenderer` draws flat colours under one light. It has no shadows, highlights, textures, motion
-blur, rolling shutter, exposure time, white balance, lens blur, vignetting or compression. Its tag
-interiors are a pattern made from the id, **not** a real tag family's code: a real AprilTag decoder will
-not decode them, so test tag pose code with `SimTagCamera` or `FakeLimelight3A` instead.
+blur, rolling shutter, exposure time, white balance, lens blur, vignetting or compression. The 36h11
+patterns follow the [AprilTag reference family](https://github.com/AprilRobotics/apriltag/blob/v3.4.5/tag36h11.c).
+The configured tag size is the black square's width in inches. A one-cell white margin surrounds it.
+IDs above 586 retain the synthetic pattern for geometry tests. A decoder still needs sufficient image
+resolution and contrast. For a comparison with OpenCV 4.10, its `DICT_APRILTAG_36h11` marker orientation
+is 180° from the reference print, so shift its decoded corners by two places.
 
 So:
 
@@ -244,7 +251,7 @@ So:
 - **Only boxes, pieces and tags block the view.** Anything you do not give as a box (a curved structure,
   another robot unless you give it a box, the far wall unless you give it a box) is transparent. Boxes
   are axis-aligned, in the field frame or the robot frame.
-- **Tag-on-tag occlusion is not modelled**, and a tag turned within its own plane is not modelled.
+- **Tag-on-tag occlusion is not modelled.** Rotation in the tag plane is limited to 0° or 180°.
 - **It ships no field.** Not this season's, not any season's. Do not build a layout or boxes from the
   FIRST field CAD: its licence forbids redistribution.
 - **No noise in `SimCamera` or `SimTagCamera`.** `FakeLimelight3A` adds seeded noise and dropouts;
