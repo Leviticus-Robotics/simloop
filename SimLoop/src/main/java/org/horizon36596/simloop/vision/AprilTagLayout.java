@@ -24,8 +24,8 @@ import java.util.TreeMap;
  *
  * <p><b>Tags hang plumb unless you tilt them.</b> {@link Builder#addTag} adds a tag whose face points
  * horizontally in the direction {@code facingRad}. {@link Builder#addTiltedTag} also tilts the face up or
- * down about the tag's own horizontal axis, for a tag on a sloped panel or lying flat. A tag turned within
- * its own plane (its top edge not level) is not modelled.
+ * down about the tag's own horizontal axis, for a tag on a sloped panel or lying flat. A tag can also
+ * be printed upside down, a half turn within its own plane.
  *
  * <p>Immutable. Build one with {@link #builder()}; {@link #empty()} is a field with no tags.
  */
@@ -93,7 +93,7 @@ public final class AprilTagLayout {
         private final double[] faceNormal;
 
         private Tag(int id, double xInches, double yInches, double zInches, double facingRad,
-                double tiltUpRad, double sizeInches) {
+                double tiltUpRad, double sizeInches, boolean upsideDown) {
             this.id = id;
             this.xInches = xInches;
             this.yInches = yInches;
@@ -103,14 +103,15 @@ public final class AprilTagLayout {
             this.sizeInches = sizeInches;
             double cos = StrictMath.cos(facingRad);
             double sin = StrictMath.sin(facingRad);
+            double flip = upsideDown ? -1.0 : 1.0;
             // Target space, as Limelight describes it: +X to the right and +Y down for someone looking at
             // the tag, +Z along the line of sight, into the tag. Right-handed. A viewer in front looks along
             // -normal, and their right is that direction turned 90 degrees clockwise seen from above.
             if (tiltUpRad == 0.0) {
                 // The plumb tag, written out so it is bit-identical to every earlier version.
                 this.fieldToTag = RigidTransform3.fromAxes(
-                        new double[] {-sin, cos, 0.0},
-                        new double[] {0.0, 0.0, -1.0},
+                        new double[] {-sin * flip, cos * flip, 0.0},
+                        new double[] {0.0, 0.0, -flip},
                         new double[] {-cos, -sin, 0.0},
                         xInches, yInches, zInches);
                 this.faceNormal = new double[] {cos, sin, 0.0};
@@ -118,7 +119,7 @@ public final class AprilTagLayout {
                 // Tilting turns the face normal up by tiltUpRad about the viewer's right, which stays level.
                 double cosTilt = StrictMath.cos(tiltUpRad);
                 double sinTilt = StrictMath.sin(tiltUpRad);
-                double[] right = {-sin, cos, 0.0};
+                double[] right = {-sin * flip, cos * flip, 0.0};
                 double[] into = {-cos * cosTilt, -sin * cosTilt, -sinTilt};
                 double[] down = {
                         into[1] * right[2] - into[2] * right[1],
@@ -174,8 +175,9 @@ public final class AprilTagLayout {
 
         /**
          * The tag's own frame in the field frame: {@code T_field_tag}. The tag frame is Limelight's target
-         * space: origin at the tag centre, {@code +X} to the right and {@code +Y} down as seen by someone
-         * standing in front of the tag, {@code +Z} pointing away from that viewer, into the tag.
+         * space: origin at the tag centre, {@code +X} toward the printed right edge, {@code +Y} toward
+         * the printed bottom edge, {@code +Z} pointing into the tag. An upside-down print reverses
+         * both in-plane axes.
          *
          * @return the transform, inches
          */
@@ -238,6 +240,25 @@ public final class AprilTagLayout {
          */
         public Builder addTiltedTag(int id, double xInches, double yInches, double zInches, double facingRad,
                 double tiltUpRad, double sizeInches) {
+            return addTiltedTag(id, xInches, yInches, zInches, facingRad, tiltUpRad, sizeInches, false);
+        }
+
+        /**
+         * Adds a tilted or plumb tag with an optional half turn of the print about its centre.
+         *
+         * @param id         tag id, unique in the layout
+         * @param xInches    tag centre, field X, inches
+         * @param yInches    tag centre, field Y, inches
+         * @param zInches    tag centre, height above the floor, inches
+         * @param facingRad  face normal in plan, radians counter-clockwise from field +X
+         * @param tiltUpRad  elevation of the normal above horizontal, radians in [-π/2, π/2]
+         * @param sizeInches edge length of the black square, inches
+         * @param upsideDown rotate the print 180 degrees in its plane, without changing the face normal
+         * @return this builder
+         * @throws IllegalArgumentException for a repeated id, non-finite number, invalid tilt or non-positive size
+         */
+        public Builder addTiltedTag(int id, double xInches, double yInches, double zInches, double facingRad,
+                double tiltUpRad, double sizeInches, boolean upsideDown) {
             requireFinite(tiltUpRad, "tiltUpRad");
             if (Math.abs(tiltUpRad) > Math.PI / 2.0) {
                 throw new IllegalArgumentException("tag " + id + " tilt must be within [-PI/2, PI/2] rad, got "
@@ -254,7 +275,7 @@ public final class AprilTagLayout {
             if (tags.containsKey(id)) {
                 throw new IllegalArgumentException("tag id " + id + " is already in the layout");
             }
-            tags.put(id, new Tag(id, xInches, yInches, zInches, facingRad, tiltUpRad, sizeInches));
+            tags.put(id, new Tag(id, xInches, yInches, zInches, facingRad, tiltUpRad, sizeInches, upsideDown));
             return this;
         }
 

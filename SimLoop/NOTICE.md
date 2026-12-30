@@ -38,6 +38,9 @@ It does not cover the three artifacts SimLoop depends on:
 
 - the FIRST Tech Challenge SDK's `RobotCore` and `Hardware`, which stay under their own BSD licence;
 - PsiKit, which stays under its own BSD 3-Clause licence.
+- The AprilTag 36h11 codebook from [AprilRobotics v3.4.5](https://github.com/AprilRobotics/apriltag/blob/v3.4.5/tag36h11.c).
+  Its BSD 2-Clause notice is included in `Tag36h11.java` and in the library's
+  `META-INF/LICENSE-apriltag.txt`.
 
 Nothing here revokes, narrows or replaces either. Where a file carries someone else's copyright header,
 that header governs that file.
